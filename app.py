@@ -42,9 +42,9 @@ CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY, slot_id TEXT NOT NULL, 
 CREATE UNIQUE INDEX IF NOT EXISTS one_confirmed_booking_per_slot ON bookings(slot_id) WHERE status = 'confirmed';
 CREATE TABLE IF NOT EXISTS webhook_events(id TEXT PRIMARY KEY, type TEXT, result TEXT, received REAL, body TEXT);
 """)
-DB_LOCK = threading.Lock()  # ponytail: one connection behind one lock; fine for a single instance
+DB_LOCK = threading.Lock()  # limit: one connection behind one lock; fine for a single instance
 LOCKS = defaultdict(threading.Lock)  # per session
-PAY_LOCK = threading.Lock()  # ponytail: serializes every capture+book; per-slot locks if volume ever matters
+PAY_LOCK = threading.Lock()  # limit: serializes every capture+book; per-slot locks if volume ever matters
 HOLDS = {}  # slot_id -> (session_id, expiry); 15-minute holds may be lost on restart, bookings are not
 
 
@@ -492,7 +492,7 @@ def finalize(sid, s):
     q, slot = s["quote"], s["slot"]
     with PAY_LOCK:
         if slot["slot_id"] in booked_slots():
-            # ponytail: if a webhook-only capture already took the money here, refund by hand in the PayPal dashboard
+            # limit: if a webhook-only capture already took the money here, refund by hand in the PayPal dashboard
             raise HTTPException(409, "someone else booked that slot first. Ask the agent for another one.")
         try:
             cap = paypal.capture(s["order_id"], q["deposit"])
@@ -539,7 +539,7 @@ def run_job(task, *args, key):
 
 def after_payment(sid, job):
     """Thread: the after_payment workflow drafts the balance invoice and writes the plan; results land on the booking."""
-    # ponytail: a restart mid-run drops the result; run_job with the same key (24 h) would fetch it if that matters
+    # limit: a restart mid-run drops the result; run_job with the same key (24 h) would fetch it if that matters
     try:
         out = run_job(jobs.after_payment, job, key=job["booking"]["id"])
     except Exception as e:  # the paid booking stands either way
@@ -618,7 +618,7 @@ def list_bookings(request: Request):
     """Every booking, newest first, with its live state from the session: the operator's grid at /ops."""
     ops_auth(request)
     out = []
-    # ponytail: reads every booked session per call; add paging when bookings reach the thousands
+    # limit: reads every booked session per call; add paging when bookings reach the thousands
     for created, data in db("SELECT b.created, s.data FROM bookings b JOIN sessions s ON s.id = b.session_id ORDER BY b.created DESC"):
         s = json.loads(data)
         b, sc, inv = s["booking"], s["scope"], s["booking"].get("balance_invoice") or {}

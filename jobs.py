@@ -32,7 +32,7 @@ app = Workflows(default_retry=Retry(max_retries=3, wait_duration_ms=2000, backof
 
 @app.task
 def draft_invoice(ctx, quote, booking, payer_email):
-    # ponytail: a retry after a lost response hits DUPLICATE_INVOICE_NUMBER; look it up with search-invoices if that shows up
+    # limit: a retry after a lost response hits DUPLICATE_INVOICE_NUMBER; look it up with search-invoices if that shows up
     return paypal.draft_balance_invoice(quote, booking, payer_email)
 
 

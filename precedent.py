@@ -125,7 +125,7 @@ def search(asset_type, quantity, max_depth_ft, visibility, fouling, site_notes):
 
 
 def booking_doc(booking_id, scope, quote):
-    # ponytail: only paid bookings join the index, so live traffic nudges the dashboard's conversion up;
+    # limit: only paid bookings join the index, so live traffic nudges the dashboard's conversion up;
     # index each price_quote too if live conversion matters
     return {"job_id": booking_id, "date": dt.date.today().isoformat(), "site": scope["site_name"], "demo": False,
             "status": "booked", **{k: scope[k] for k in ("asset_type", "quantity", "max_depth_ft", "visibility", "fouling", "rush")},

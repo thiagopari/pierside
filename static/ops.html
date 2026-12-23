@@ -79,7 +79,7 @@ const grid = agGrid.createGrid($("grid"), {
   ],
   defaultColDef: {flex: 1, minWidth: 100, filter: true, floatingFilter: true},
   rowData: [],
-  domLayout: "autoHeight",  // ponytail: renders every row; drop it for a fixed-height, virtualized grid past a few hundred bookings
+  domLayout: "autoHeight",  // limit: renders every row; drop it for a fixed-height, virtualized grid past a few hundred bookings
   rowSelection: {mode: "singleRow", checkboxes: false, enableClickSelection: true},
   getRowId: p => p.data.id,
   onSelectionChanged: e => pick(e.api.getSelectedRows()[0]),
